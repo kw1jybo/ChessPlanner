@@ -3,7 +3,7 @@
 Java / JavaFX app for planning chess lines: a board on the left, and on the right a lazy tree of legal moves
 (my move -> opponent replies -> ...). Any move can be pruned (greyed, struck through, not expandable) via right-click.
 
-@../.claude/rules/java.md
+@../.claude/lang/java.md
 
 Issue prefix: `CP` (kw1jybo/ChessPlanner).
 
