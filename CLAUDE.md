@@ -3,7 +3,9 @@
 Java / JavaFX app for planning chess lines: a board on the left, and on the right a lazy tree of legal moves
 (my move -> opponent replies -> ...). Any move can be pruned (greyed, struck through, not expandable) via right-click.
 
-Shared rules in `C:\Code\CLAUDE.md` and `C:\Code\.claude\rules\java.md` apply. Issue prefix: `CP` (kw1jybo/ChessPlanner).
+@../.claude/rules/java.md
+
+Issue prefix: `CP` (kw1jybo/ChessPlanner).
 
 ## Layout
 - `chess/` - own rules engine (Position, MoveGenerator, SanFormatter). Validated by perft tests.
