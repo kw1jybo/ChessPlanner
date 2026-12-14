@@ -1,34 +1,35 @@
 package com.kw1jybo.chessplanner.chess;
 
-public record Square(int file, int rank) {
+import java.util.Comparator;
+import java.util.Optional;
+
+public record Square(char file, int rank) implements Comparable<Square> {
+
+    private static final Comparator<Square> ORDER =
+            Comparator.comparingInt(Square::rank).thenComparingInt(Square::file);
 
     public Square {
-        if (!isValid(file, rank)) {
-            throw new IllegalArgumentException("Square out of range: " + file + "," + rank);
+        if (file < 'a' || file > 'h' || rank < 1 || rank > 8) {
+            throw new IllegalArgumentException("Square out of range: " + file + rank);
         }
     }
 
-    public static boolean isValid(int file, int rank) {
-        return file >= 0 && file < 8 && rank >= 0 && rank < 8;
-    }
-
-    public static Square of(int file, int rank) {
-        return new Square(file, rank);
-    }
-
-    public static Square parse(String algebraic) {
-        if (algebraic.length() != 2) {
-            throw new IllegalArgumentException("Bad square: " + algebraic);
-        }
-        return new Square(algebraic.charAt(0) - 'a', algebraic.charAt(1) - '1');
-    }
-
-    public String algebraic() {
-        return "" + (char) ('a' + file) + (char) ('1' + rank);
+    @Override
+    public int compareTo(Square other) {
+        return ORDER.compare(this, other);
     }
 
     @Override
     public String toString() {
-        return algebraic();
+        return "" + file + rank;
+    }
+
+    public Optional<Square> offset(MoveOffset moveOffset) {
+        char newFile = (char) (file + moveOffset.fileOffset());
+        int newRank = rank + moveOffset.rankOffset();
+        if (newFile < 'a' || newFile > 'h' || newRank < 1 || newRank > 8) {
+            return Optional.empty();
+        }
+        return Optional.of(new Square(newFile, newRank));
     }
 }
