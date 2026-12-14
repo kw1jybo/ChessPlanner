@@ -15,6 +15,13 @@ Issue prefix: `CP` (kw1jybo/ChessPlanner).
 - Test: `./gradlew test`
 - Run: `./gradlew run`
 
+## Java formatting
+
+This overrides the Google Java Format rule in the shared Java rules.
+
+- `else`, `catch` and `finally` go on their own line, not after the closing `}`.
+- The formatter profile is `config/java-formatter.xml` (Eclipse format). If a format check is added to the build, use this file.
+
 ## Mutation Testing Branch Isolation
 
 **This rule applies with NO EXCEPTIONS.**
