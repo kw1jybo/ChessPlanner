@@ -5,8 +5,8 @@ import java.util.Optional;
 
 public record Square(char file, int rank) implements Comparable<Square> {
 
-    private static final Comparator<Square> ORDER =
-            Comparator.comparingInt(Square::rank).thenComparingInt(Square::file);
+    private static final Comparator<Square> ORDER = Comparator.comparingInt(Square::rank)
+            .thenComparingInt(Square::file);
 
     public Square {
         if (file < 'a' || file > 'h' || rank < 1 || rank > 8) {
@@ -31,5 +31,9 @@ public record Square(char file, int rank) implements Comparable<Square> {
             return Optional.empty();
         }
         return Optional.of(new Square(newFile, newRank));
+    }
+
+    public ChessColor getSquareColor() {
+        return (file() + rank()) % 2 == 0 ? ChessColor.BLACK : ChessColor.WHITE;
     }
 }

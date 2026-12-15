@@ -10,6 +10,13 @@ import java.util.Optional;
 public class Board {
     private final Map<Square, Piece> pieces = new HashMap<>();
 
+    public Board() {
+    }
+
+    public Board(Board other) {
+        this.pieces.putAll(other.pieces);
+    }
+
     public void placePiece(Square square, Piece piece) {
         pieces.put(square, piece);
     }
@@ -45,7 +52,8 @@ public class Board {
 
         if (piece.type() == PieceType.PAWN) {
             addPawnMoves(square, piece, potentialMoves);
-        } else {
+        }
+        else {
             List<MoveOffset> offsets = piece.type().moveOffsets();
             for (MoveOffset offset : offsets) {
                 addMovesInDirection(square, offset, piece, potentialMoves);
@@ -53,6 +61,34 @@ public class Board {
         }
 
         return potentialMoves;
+    }
+
+    public boolean isSquareAttacked(Square square, ChessColor byColor) {
+        for (Map.Entry<Square, Piece> entry : pieces.entrySet()) {
+            if (entry.getValue().color() == byColor) {
+                // need to account for pawn attacks, which are different from pawn moves
+                if (entry.getValue().type() == PieceType.PAWN) {
+                    int direction = byColor == ChessColor.WHITE ? 1 : -1;
+                    for (int fileStep : new int[] { -1, 1 }) {
+                        if (entry.getKey().offset(new MoveOffset(fileStep, direction)).filter(square::equals)
+                                .isPresent()) {
+                            return true;
+                        }
+                    }
+                }
+                else {
+                    List<Square> potentialMoves = getPotentialMoves(entry.getKey());
+                    if (potentialMoves.contains(square)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    public boolean isInCheck(ChessColor color) {
+        return isSquareAttacked(findKing(color), color.opposite());
     }
 
     private void addPawnMoves(Square from, Piece pawn, List<Square> moves) {

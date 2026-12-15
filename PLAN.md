@@ -12,14 +12,14 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
 ## Tidy up first
 
 - [x] Move `CastlingRights.java` from `src/test/java` to `src/main/java` (same package folder)
-- [ ] Commit the work on `clean-slate`
+- [x] Commit the work on `clean-slate`
 
 ## Rules engine (`chess/`)
 
-- [ ] **1. Attacks and check.** `Board.isAttacked(Square, ChessColor attacker)` and `Board.isInCheck(ChessColor)`.
+- [x] **1. Attacks and check.** `Board.isAttacked(Square, ChessColor attacker)` and `Board.isInCheck(ChessColor)`.
   Pawns attack only their two forward diagonals, so don't use their potential moves.
-- [ ] **2. Board copy.** A way to copy a `Board`, so trying a move never changes the original.
-- [ ] **3. `Move`.** A record: from, to, promotion piece (`null` unless promoting).
+- [x] **2. Board copy.** A way to copy a `Board`, so trying a move never changes the original.
+- [x] **3. `Move`.** A record: from, to, promotion piece (`null` unless promoting).
 - [ ] **4. `Position`.** A record: board, side to move, castling rights, en passant square,
   half-move clock, full move number. `CastlingRights` can currently be changed in place, so either
   make it a record or copy it along with the board.
