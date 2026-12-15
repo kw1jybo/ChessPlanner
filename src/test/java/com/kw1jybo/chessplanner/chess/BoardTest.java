@@ -8,6 +8,9 @@ import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("unit")
 class BoardTest {
@@ -165,6 +168,102 @@ class BoardTest {
         void pawnOnTheEdgeCapturesInwardOnly() {
             assertThat(movesFrom("8/8/8/8/8/1p6/P7/8", "a2"))
                     .containsExactlyInAnyOrder(squares("a3", "a4", "b3"));
+        }
+    }
+
+    @Nested
+    class Attacks {
+
+        private static boolean isAttacked(String fen, String target, ChessColor byColor) {
+            return Fen.parseFEN(fen).isSquareAttacked(square(target), byColor);
+        }
+
+        @ParameterizedTest
+        @CsvSource({ "d3, true", "f3, true", "e3, false", "e4, false" })
+        void whitePawnAttacksOnlyItsForwardDiagonals(String target, boolean attacked) {
+            assertThat(isAttacked("8/8/8/8/8/8/4P3/8", target, ChessColor.WHITE)).isEqualTo(attacked);
+        }
+
+        @ParameterizedTest
+        @CsvSource({ "d6, true", "f6, true", "e6, false", "d8, false" })
+        void blackPawnAttacksDownTheBoard(String target, boolean attacked) {
+            assertThat(isAttacked("8/4p3/8/8/8/8/8/8", target, ChessColor.BLACK)).isEqualTo(attacked);
+        }
+
+        @Test
+        void slidingAttackStopsAtTheFirstPieceInTheWay() {
+            String fen = "8/8/8/8/8/8/8/R2n4";
+
+            assertThat(isAttacked(fen, "d1", ChessColor.WHITE)).isTrue();
+            assertThat(isAttacked(fen, "e1", ChessColor.WHITE)).isFalse();
+        }
+
+        @Test
+        void knightAttacksOverOtherPieces() {
+            assertThat(isAttacked("8/8/8/8/8/1PPP4/1PNP4/1PPP4", "b4", ChessColor.WHITE)).isTrue();
+        }
+
+        @Test
+        void ignoresPiecesOfTheOtherColor() {
+            assertThat(isAttacked("8/8/8/8/8/8/8/R7", "a8", ChessColor.BLACK)).isFalse();
+        }
+    }
+
+    @Nested
+    class Check {
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "4r3/8/8/8/8/8/8/4K3",
+                "8/8/8/8/1b6/8/8/4K3",
+                "8/8/8/8/8/3n4/8/4K3",
+                "8/8/8/8/7q/8/8/4K3",
+                "8/8/8/8/8/8/3p4/4K3" })
+        void whiteIsInCheckFromEachKindOfAttacker(String fen) {
+            assertThat(Fen.parseFEN(fen).isInCheck(ChessColor.WHITE)).isTrue();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "4r3/8/8/8/8/8/4P3/4K3", // rook blocked by a pawn
+                "8/8/8/8/8/8/4p3/4K3", // pawn straight ahead does not attack
+                "4R3/8/8/8/8/8/8/4K3" }) // own rook
+        void whiteIsNotInCheck(String fen) {
+            assertThat(Fen.parseFEN(fen).isInCheck(ChessColor.WHITE)).isFalse();
+        }
+
+        @Test
+        void detectsCheckOnBlack() {
+            Board board = Fen.parseFEN("4k3/8/8/8/8/8/8/4R2K");
+
+            assertThat(board.isInCheck(ChessColor.BLACK)).isTrue();
+            assertThat(board.isInCheck(ChessColor.WHITE)).isFalse();
+        }
+    }
+
+    @Nested
+    class Copying {
+
+        private final Board original = Fen.parseFEN("4k3/8/8/8/8/8/4P3/4K3");
+        private final Board copy = new Board(original);
+
+        @Test
+        void copyHasTheSamePieces() {
+            assertThat(copy.getPieces()).isEqualTo(original.getPieces());
+        }
+
+        @Test
+        void changingTheCopyLeavesTheOriginalAlone() {
+            copy.removePiece(square("e2"));
+
+            assertThat(original.getPiece(square("e2"))).isPresent();
+        }
+
+        @Test
+        void changingTheOriginalLeavesTheCopyAlone() {
+            original.removePiece(square("e2"));
+
+            assertThat(copy.getPiece(square("e2"))).isPresent();
         }
     }
 }
