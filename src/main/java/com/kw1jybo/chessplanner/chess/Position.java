@@ -1,8 +1,118 @@
 package com.kw1jybo.chessplanner.chess;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 // enPassant square will be null if there is no en passant square
 public record Position(Board board, ChessColor sideToMove, CastlingRights castlingRights, Square enPassantSquare,
         int halfMoveClock, int fullMoveNumber) {
+
+    private static final List<PieceType> PROMOTION_TYPES = List.of(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP,
+            PieceType.KNIGHT);
+
+    public List<Move> legalMoves() {
+        List<Move> legalMoves = new ArrayList<>();
+        for (Map.Entry<Square, Piece> entry : board.getPieces().entrySet()) {
+            Square from = entry.getKey();
+            Piece piece = entry.getValue();
+            if (piece.color() != sideToMove) {
+                continue;
+            }
+
+            if (piece.type() == PieceType.PAWN) {
+                legalMoves.addAll(processPawnMoves(from, piece));
+                continue;
+            }
+
+            for (Square to : board.getPotentialMoves(from)) {
+                boolean isCapture = board.getPiece(to).isPresent();
+                Move move = new Move(piece, from, to, isCapture, null);
+                if (leavesKingInCheck(move)) {
+                    continue;
+                }
+
+                legalMoves.add(move);
+            }
+        }
+        addCastlingMoves(legalMoves);
+        return legalMoves;
+    }
+
+    private List<Move> processPawnMoves(Square from, Piece pawn) {
+        List<Square> targets = new ArrayList<>(board.getPotentialMoves(from));
+        if (canCaptureEnPassant(from, pawn)) {
+            targets.add(enPassantSquare);
+        }
+
+        List<Move> moves = new ArrayList<>();
+        for (Square to : targets) {
+            boolean isCapture = from.file() != to.file(); // pawns only change file to capture
+            Move move = new Move(pawn, from, to, isCapture, null);
+            if (leavesKingInCheck(move)) {
+                continue;
+            }
+            if (to.rank() == 8 || to.rank() == 1) {
+                for (PieceType type : PROMOTION_TYPES) {
+                    moves.add(new Move(pawn, from, to, isCapture, type));
+                }
+            }
+            else {
+                moves.add(move);
+            }
+        }
+        return moves;
+    }
+
+    private boolean canCaptureEnPassant(Square from, Piece pawn) {
+        if (enPassantSquare == null) {
+            return false;
+        }
+        int direction = pawn.color() == ChessColor.WHITE ? 1 : -1;
+        return enPassantSquare.rank() == from.rank() + direction
+                && Math.abs(enPassantSquare.file() - from.file()) == 1;
+    }
+
+    private boolean leavesKingInCheck(Move move) {
+        return afterMove(move).board().isInCheck(sideToMove);
+    }
+
+    private void addCastlingMoves(List<Move> moves) {
+        int rank = sideToMove == ChessColor.WHITE ? 1 : 8;
+        if (castlingRights.canCastleKingside(sideToMove)
+                && areEmpty(rank, 'f', 'g')
+                && areSafe(rank, 'e', 'f', 'g')) {
+            moves.add(castle(rank, 'g'));
+        }
+        if (castlingRights.canCastleQueenside(sideToMove)
+                && areEmpty(rank, 'b', 'c', 'd')
+                && areSafe(rank, 'c', 'd', 'e')) {
+            moves.add(castle(rank, 'c'));
+        }
+    }
+
+    private boolean areEmpty(int rank, char... files) {
+        for (char file : files) {
+            if (board.getPiece(new Square(file, rank)).isPresent()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean areSafe(int rank, char... files) {
+        for (char file : files) {
+            if (board.isSquareAttacked(new Square(file, rank), sideToMove.opposite())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Move castle(int rank, char kingFile) {
+        Piece king = new Piece(PieceType.KING, sideToMove);
+        return new Move(king, new Square('e', rank), new Square(kingFile, rank), false, null);
+    }
 
     public Position afterMove(Move move) {
         Board nextBoard = new Board(board);
