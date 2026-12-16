@@ -25,7 +25,7 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
   make it a record or copy it along with the board.
 - [x] **5. Full FEN.** Read and write all six fields as a `Position`. Reject a wrong number of ranks or
   squares, then remove `@Disabled` in `FenTest`.
-- [ ] **6. Make a move.** `Position` + `Move` gives a new `Position`:
+- [x] **6. Make a move.** `Position` + `Move` gives a new `Position`:
   - switch sides
   - half-move clock: reset on a pawn move or capture, otherwise add 1
   - full move number: add 1 after Black moves
