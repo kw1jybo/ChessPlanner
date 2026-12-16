@@ -114,6 +114,13 @@ public record Position(Board board, ChessColor sideToMove, CastlingRights castli
         return new Move(king, new Square('e', rank), new Square(kingFile, rank), false, null);
     }
 
+    public GameStatus status() {
+        if(legalMoves().isEmpty()) {
+            return board.isInCheck(sideToMove) ? GameStatus.CHECKMATE : GameStatus.STALEMATE;
+        }
+        return halfMoveClock >= 100 ? GameStatus.FIFTY_MOVE_DRAW : GameStatus.IN_PROGRESS;
+    }
+
     public Position afterMove(Move move) {
         Board nextBoard = new Board(board);
         nextBoard.removePiece(move.from());
