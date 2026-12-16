@@ -24,7 +24,7 @@ class BoardTest {
     }
 
     private static List<Square> movesFrom(String fen, String from) {
-        return Fen.parseFEN(fen).getPotentialMoves(square(from));
+        return TestBoards.boardFrom(fen).getPotentialMoves(square(from));
     }
 
     @Nested
@@ -60,7 +60,7 @@ class BoardTest {
 
         @Test
         void findsTheKingOfEachColor() {
-            Board board = Fen.parseFEN("4k3/8/8/8/8/8/8/4K3");
+            Board board = TestBoards.boardFrom("4k3/8/8/8/8/8/8/4K3");
 
             assertThat(board.findKing(ChessColor.WHITE)).isEqualTo(square("e1"));
             assertThat(board.findKing(ChessColor.BLACK)).isEqualTo(square("e8"));
@@ -175,7 +175,7 @@ class BoardTest {
     class Attacks {
 
         private static boolean isAttacked(String fen, String target, ChessColor byColor) {
-            return Fen.parseFEN(fen).isSquareAttacked(square(target), byColor);
+            return TestBoards.boardFrom(fen).isSquareAttacked(square(target), byColor);
         }
 
         @ParameterizedTest
@@ -220,7 +220,7 @@ class BoardTest {
                 "8/8/8/8/7q/8/8/4K3",
                 "8/8/8/8/8/8/3p4/4K3" })
         void whiteIsInCheckFromEachKindOfAttacker(String fen) {
-            assertThat(Fen.parseFEN(fen).isInCheck(ChessColor.WHITE)).isTrue();
+            assertThat(TestBoards.boardFrom(fen).isInCheck(ChessColor.WHITE)).isTrue();
         }
 
         @ParameterizedTest
@@ -229,12 +229,12 @@ class BoardTest {
                 "8/8/8/8/8/8/4p3/4K3", // pawn straight ahead does not attack
                 "4R3/8/8/8/8/8/8/4K3" }) // own rook
         void whiteIsNotInCheck(String fen) {
-            assertThat(Fen.parseFEN(fen).isInCheck(ChessColor.WHITE)).isFalse();
+            assertThat(TestBoards.boardFrom(fen).isInCheck(ChessColor.WHITE)).isFalse();
         }
 
         @Test
         void detectsCheckOnBlack() {
-            Board board = Fen.parseFEN("4k3/8/8/8/8/8/8/4R2K");
+            Board board = TestBoards.boardFrom("4k3/8/8/8/8/8/8/4R2K");
 
             assertThat(board.isInCheck(ChessColor.BLACK)).isTrue();
             assertThat(board.isInCheck(ChessColor.WHITE)).isFalse();
@@ -244,7 +244,7 @@ class BoardTest {
     @Nested
     class Copying {
 
-        private final Board original = Fen.parseFEN("4k3/8/8/8/8/8/4P3/4K3");
+        private final Board original = TestBoards.boardFrom("4k3/8/8/8/8/8/4P3/4K3");
         private final Board copy = new Board(original);
 
         @Test
