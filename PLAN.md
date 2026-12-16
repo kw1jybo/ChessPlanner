@@ -32,11 +32,11 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
   - en passant square: set after a two-square pawn push, otherwise clear
   - castling rights: turn off when a move starts or ends on a king or rook home square
   - special cases: en passant capture, promotion, moving the rook when castling
-- [ ] **7. Legal moves.** Make each potential move, and drop it if the mover is left in check.
-- [ ] **8. Special moves.** Generate en passant, promotion (four choices) and castling.
+- [x] **7. Legal moves.** Make each potential move, and drop it if the mover is left in check.
+- [x] **8. Special moves.** Generate en passant, promotion (four choices) and castling.
   Castling needs empty squares between, and a king that is not in check and does not cross or land on
   an attacked square.
-- [ ] **9. Perft test.** Count all move sequences from the start position. This catches most rule bugs.
+- [x] **9. Perft test.** Count all move sequences from the start position. This catches most rule bugs.
 
   | Depth | Expected |
   |---|---|
