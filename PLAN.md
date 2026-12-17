@@ -45,12 +45,12 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
   | 3 | 8,902 |
   | 4 | 197,281 |
 
-- [ ] **10. Game end and notation.** Checkmate, stalemate, the 50-move rule, and move names such as `Nf3`
+- [x] **10. Game end and notation.** Checkmate, stalemate, the 50-move rule, and move names such as `Nf3`
   for the tree.
 
 ## Planning tree (`plan/`)
 
-- [ ] **11. `PlanNode`.** A position, the move that led to it, and children created only when first asked for.
+- [x] **11. `PlanNode`.** A position, the move that led to it, and children created only when first asked for.
 - [ ] **12. Pruning.** A node can be pruned and restored. A pruned node does not expand.
 
 ## User interface (`ui/`, JavaFX)
