@@ -51,14 +51,14 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
 ## Planning tree (`plan/`)
 
 - [x] **11. `PlanNode`.** A position, the move that led to it, and children created only when first asked for.
-- [ ] **12. Pruning.** A node can be pruned and restored. A pruned node does not expand.
+- [x] **12. Pruning.** A node can be pruned and restored. A pruned node does not expand.
 
 ## User interface (`ui/`, JavaFX)
 
-- [ ] **13. `ChessPlannerApp`.** An empty window. `./gradlew run` fails until this class exists.
-- [ ] **14. Board view** on the left.
-- [ ] **15. Move tree** on the right, filled lazily from `PlanNode`.
-- [ ] **16. Right-click to prune**, shown greyed and struck through.
+- [x] **13. `ChessPlannerApp`.** An empty window. `./gradlew run` fails until this class exists.
+- [x] **14. Board view** on the left.
+- [x] **15. Move tree** on the right, filled lazily from `PlanNode`.
+- [x] **16. Right-click to prune**, shown greyed and struck through.
 
 ## Not planned
 
