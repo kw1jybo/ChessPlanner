@@ -12,8 +12,10 @@ import javafx.scene.text.Text;
 final class PlanTreeCell extends TreeCell<PlanNode> {
     private final MenuItem toggle = new MenuItem();
     private final ContextMenu menu = new ContextMenu(toggle);
+    private final Runnable onPruneChanged;
 
-    PlanTreeCell() {
+    PlanTreeCell(Runnable onPruneChanged) {
+        this.onPruneChanged = onPruneChanged;
         toggle.setOnAction(event -> togglePruned());
     }
 
@@ -55,6 +57,7 @@ final class PlanTreeCell extends TreeCell<PlanNode> {
             getTreeView().getSelectionModel().select(getTreeItem());
         }
         node.setPruned(pruned);
+        onPruneChanged.run();
         getTreeView().refresh();
     }
 }

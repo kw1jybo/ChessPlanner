@@ -3,41 +3,142 @@ package com.kw1jybo.chessplanner.ui;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.Optional;
 
+import com.kw1jybo.chessplanner.chess.Fen;
 import com.kw1jybo.chessplanner.chess.Move;
 import com.kw1jybo.chessplanner.plan.PlanNode;
 
 import javafx.geometry.Insets;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 
 final class PlannerPane extends BorderPane {
-    PlannerPane(PlanNode root) {
-        TreeView<PlanNode> tree = new TreeView<>(new PlanTreeItem(root));
-        BoardView board = new BoardView(root, move -> play(tree, move));
-        Label status = new Label();
+    private static final String START_POSITION = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+    private final TreeView<PlanNode> tree = new TreeView<>();
+    private final BoardView board;
+    private final Label status = new Label();
+    // Pruning is the only work a plan holds, so it is what a replacement would lose.
+    private boolean hasPrunedMoves;
+
+    PlannerPane() {
+        PlanNode root = newPlan();
+        board = new BoardView(root, move -> play(tree, move));
         status.setWrapText(true);
         status.setPadding(new Insets(6, 10, 6, 10));
         status.setStyle("-fx-border-color: #c8c8c8 transparent transparent transparent;");
         status.setMaxWidth(Double.MAX_VALUE);
 
-        tree.getRoot().setExpanded(true);
-        tree.setCellFactory(view -> new PlanTreeCell());
+        tree.setCellFactory(view -> new PlanTreeCell(() -> hasPrunedMoves = true));
         tree.getSelectionModel().selectedItemProperty().addListener((observable, previous, selected) -> {
             if (selected != null) {
                 board.show(selected.getValue());
                 status.setText(MoveLabel.lineOf(lineTo(selected)));
             }
         });
-        tree.getSelectionModel().selectFirst();
+        load(root);
 
         SplitPane split = new SplitPane(board, tree);
         split.setDividerPositions(0.6);
+        setTop(buildMenuBar());
         setCenter(split);
         setBottom(status);
+    }
+
+    private static PlanNode newPlan() {
+        return PlanNode.root(Fen.parseFEN(START_POSITION));
+    }
+
+    private MenuBar buildMenuBar() {
+        MenuItem newPlan = menuItem("New Plan", KeyCode.N, false, this::startNewPlan);
+        MenuItem pasteFen = menuItem("New Plan from Pasted FEN", KeyCode.V, true, this::startFromClipboardFen);
+        MenuItem copyFen = menuItem("Copy FEN of Selected Position", KeyCode.C, true, this::copyFen);
+        return new MenuBar(new Menu("Plan", null, newPlan, pasteFen, copyFen));
+    }
+
+    private static MenuItem menuItem(String text, KeyCode key, boolean shift, Runnable action) {
+        MenuItem item = new MenuItem(text);
+        KeyCombination.Modifier[] modifiers = shift
+                ? new KeyCombination.Modifier[] { KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN }
+                : new KeyCombination.Modifier[] { KeyCombination.SHORTCUT_DOWN };
+        item.setAccelerator(new KeyCodeCombination(key, modifiers));
+        item.setOnAction(event -> action.run());
+        return item;
+    }
+
+    private void load(PlanNode root) {
+        tree.setRoot(new PlanTreeItem(root));
+        tree.getRoot().setExpanded(true);
+        tree.getSelectionModel().selectFirst();
+        hasPrunedMoves = false;
+    }
+
+    private void startNewPlan() {
+        if (confirmReplacing()) {
+            load(newPlan());
+        }
+    }
+
+    private void startFromClipboardFen() {
+        Clipboard clipboard = Clipboard.getSystemClipboard();
+        if (!clipboard.hasString()) {
+            alert(Alert.AlertType.WARNING, "The clipboard has no text.");
+            return;
+        }
+
+        switch (FenImport.read(clipboard.getString())) {
+            case FenImport.Rejected rejected -> alert(Alert.AlertType.WARNING, rejected.message());
+            case FenImport.Accepted accepted -> {
+                if (confirmReplacing()) {
+                    load(PlanNode.root(accepted.position()));
+                }
+            }
+        }
+    }
+
+    private void copyFen() {
+        TreeItem<PlanNode> selected = tree.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+
+        ClipboardContent content = new ClipboardContent();
+        content.putString(Fen.calculateFEN(selected.getValue().position()));
+        Clipboard.getSystemClipboard().setContent(content);
+        status.setText("Copied the FEN of this position.");
+    }
+
+    private boolean confirmReplacing() {
+        if (!hasPrunedMoves) {
+            return true;
+        }
+        return alert(Alert.AlertType.CONFIRMATION, "This replaces the current plan, and its pruned moves are lost.")
+                .filter(ButtonType.OK::equals)
+                .isPresent();
+    }
+
+    private Optional<ButtonType> alert(Alert.AlertType type, String message) {
+        Alert alert = new Alert(type, message, ButtonType.OK);
+        if (type == Alert.AlertType.CONFIRMATION) {
+            alert.getButtonTypes().add(ButtonType.CANCEL);
+        }
+        alert.setHeaderText(null);
+        alert.initOwner(getScene().getWindow());
+        return alert.showAndWait();
     }
 
     private static List<PlanNode> lineTo(TreeItem<PlanNode> item) {
