@@ -65,7 +65,7 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
 - [x] **17. Import and export FEN** ([#14](https://github.com/kw1jybo/ChessPlanner/issues/14)). Copy the FEN of
   the selected position, and start a new plan from a pasted FEN. Reject bad input, including a missing or
   extra king, with a short message.
-- [ ] **18. Save and reload a plan** ([#15](https://github.com/kw1jybo/ChessPlanner/issues/15)). Store the starting
+- [x] **18. Save and reload a plan** ([#15](https://github.com/kw1jybo/ChessPlanner/issues/15)). Store the starting
   FEN and the pruned lines in a small versioned text file, and open it again. Needs step 17.
 
 ## Not planned
