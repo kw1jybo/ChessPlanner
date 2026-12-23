@@ -7,8 +7,14 @@ import javafx.stage.Stage;
 public final class ChessPlannerApp extends Application {
     @Override
     public void start(Stage stage) {
-        stage.setTitle("Chess Planner");
-        stage.setScene(new Scene(new PlannerPane(), 900, 600));
+        PlannerPane pane = new PlannerPane();
+        stage.titleProperty().bind(pane.titleProperty());
+        stage.setOnCloseRequest(event -> {
+            if (!pane.confirmDiscarding()) {
+                event.consume();
+            }
+        });
+        stage.setScene(new Scene(pane, 900, 600));
         stage.show();
     }
 }

@@ -1,14 +1,21 @@
 package com.kw1jybo.chessplanner.ui;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
+
 import com.kw1jybo.chessplanner.chess.Fen;
 import com.kw1jybo.chessplanner.chess.Move;
 import com.kw1jybo.chessplanner.plan.PlanNode;
 
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
@@ -16,6 +23,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
@@ -25,15 +33,19 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.stage.FileChooser;
 
 final class PlannerPane extends BorderPane {
+    private static final String APP_NAME = "Chess Planner";
+    private static final String EXTENSION = ".chessplan";
     private static final String START_POSITION = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
     private final TreeView<PlanNode> tree = new TreeView<>();
     private final BoardView board;
     private final Label status = new Label();
-    // Pruning is the only work a plan holds, so it is what a replacement would lose.
-    private boolean hasPrunedMoves;
+    private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(APP_NAME);
+    private @Nullable Path currentFile;
+    private boolean unsavedChanges;
 
     PlannerPane() {
         PlanNode root = newPlan();
@@ -43,14 +55,14 @@ final class PlannerPane extends BorderPane {
         status.setStyle("-fx-border-color: #c8c8c8 transparent transparent transparent;");
         status.setMaxWidth(Double.MAX_VALUE);
 
-        tree.setCellFactory(view -> new PlanTreeCell(() -> hasPrunedMoves = true));
+        tree.setCellFactory(view -> new PlanTreeCell(this::markUnsaved));
         tree.getSelectionModel().selectedItemProperty().addListener((observable, previous, selected) -> {
             if (selected != null) {
                 board.show(selected.getValue());
                 status.setText(MoveLabel.lineOf(lineTo(selected)));
             }
         });
-        load(root);
+        load(root, null);
 
         SplitPane split = new SplitPane(board, tree);
         split.setDividerPositions(0.6);
@@ -59,15 +71,25 @@ final class PlannerPane extends BorderPane {
         setBottom(status);
     }
 
+    ReadOnlyStringProperty titleProperty() {
+        return title.getReadOnlyProperty();
+    }
+
     private static PlanNode newPlan() {
         return PlanNode.root(Fen.parseFEN(START_POSITION));
     }
 
     private MenuBar buildMenuBar() {
-        MenuItem newPlan = menuItem("New Plan", KeyCode.N, false, this::startNewPlan);
-        MenuItem pasteFen = menuItem("New Plan from Pasted FEN", KeyCode.V, true, this::startFromClipboardFen);
-        MenuItem copyFen = menuItem("Copy FEN of Selected Position", KeyCode.C, true, this::copyFen);
-        return new MenuBar(new Menu("Plan", null, newPlan, pasteFen, copyFen));
+        Menu file = new Menu("File", null,
+                menuItem("New", KeyCode.N, false, this::startNewPlan),
+                menuItem("Open...", KeyCode.O, false, this::open),
+                new SeparatorMenuItem(),
+                menuItem("Save", KeyCode.S, false, this::save),
+                menuItem("Save As...", KeyCode.S, true, this::saveAs));
+        Menu plan = new Menu("Plan", null,
+                menuItem("New Plan from Pasted FEN", KeyCode.V, true, this::startFromClipboardFen),
+                menuItem("Copy FEN of Selected Position", KeyCode.C, true, this::copyFen));
+        return new MenuBar(file, plan);
     }
 
     private static MenuItem menuItem(String text, KeyCode key, boolean shift, Runnable action) {
@@ -80,17 +102,92 @@ final class PlannerPane extends BorderPane {
         return item;
     }
 
-    private void load(PlanNode root) {
+    private void load(PlanNode root, @Nullable Path file) {
         tree.setRoot(new PlanTreeItem(root));
         tree.getRoot().setExpanded(true);
         tree.getSelectionModel().selectFirst();
-        hasPrunedMoves = false;
+        currentFile = file;
+        unsavedChanges = false;
+        updateTitle();
+    }
+
+    private void markUnsaved() {
+        unsavedChanges = true;
+        updateTitle();
+    }
+
+    private void updateTitle() {
+        String name = currentFile == null ? "Untitled" : currentFile.getFileName().toString();
+        title.set((unsavedChanges ? "*" : "") + name + " - " + APP_NAME);
     }
 
     private void startNewPlan() {
-        if (confirmReplacing()) {
-            load(newPlan());
+        if (confirmDiscarding()) {
+            load(newPlan(), null);
         }
+    }
+
+    private void open() {
+        FileChooser chooser = chooser("Open Plan");
+        File chosen = chooser.showOpenDialog(getScene().getWindow());
+        if (chosen == null) {
+            return;
+        }
+
+        switch (PlanFile.load(chosen.toPath())) {
+            case PlanLoad.Refused refused -> alert(Alert.AlertType.WARNING, refused.message());
+            case PlanLoad.Loaded loaded -> {
+                if (confirmDiscarding()) {
+                    load(loaded.root(), chosen.toPath());
+                }
+            }
+        }
+    }
+
+    private void save() {
+        if (currentFile == null) {
+            saveAs();
+            return;
+        }
+        write(currentFile);
+    }
+
+    private void saveAs() {
+        File chosen = chooser("Save Plan").showSaveDialog(getScene().getWindow());
+        if (chosen == null) {
+            return;
+        }
+
+        Path path = chosen.toPath();
+        String name = path.getFileName().toString();
+        write(name.endsWith(EXTENSION) ? path : path.resolveSibling(name + EXTENSION));
+    }
+
+    private void write(Path file) {
+        try {
+            PlanFile.save(file, tree.getRoot().getValue());
+        }
+        catch (IOException e) {
+            alert(Alert.AlertType.WARNING, "The plan could not be saved.");
+            return;
+        }
+        currentFile = file;
+        unsavedChanges = false;
+        updateTitle();
+        status.setText("Saved the plan.");
+    }
+
+    private FileChooser chooser(String chooserTitle) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(chooserTitle);
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Chess plans", "*" + EXTENSION));
+        if (currentFile != null && currentFile.getParent() != null) {
+            File directory = currentFile.getParent().toFile();
+            if (directory.isDirectory()) {
+                chooser.setInitialDirectory(directory);
+            }
+        }
+        return chooser;
     }
 
     private void startFromClipboardFen() {
@@ -103,8 +200,9 @@ final class PlannerPane extends BorderPane {
         switch (FenImport.read(clipboard.getString())) {
             case FenImport.Rejected rejected -> alert(Alert.AlertType.WARNING, rejected.message());
             case FenImport.Accepted accepted -> {
-                if (confirmReplacing()) {
-                    load(PlanNode.root(accepted.position()));
+                if (confirmDiscarding()) {
+                    load(PlanNode.root(accepted.position()), null);
+                    markUnsaved();
                 }
             }
         }
@@ -122,11 +220,11 @@ final class PlannerPane extends BorderPane {
         status.setText("Copied the FEN of this position.");
     }
 
-    private boolean confirmReplacing() {
-        if (!hasPrunedMoves) {
+    boolean confirmDiscarding() {
+        if (!unsavedChanges) {
             return true;
         }
-        return alert(Alert.AlertType.CONFIRMATION, "This replaces the current plan, and its pruned moves are lost.")
+        return alert(Alert.AlertType.CONFIRMATION, "This plan has unsaved changes, and they will be lost.")
                 .filter(ButtonType.OK::equals)
                 .isPresent();
     }

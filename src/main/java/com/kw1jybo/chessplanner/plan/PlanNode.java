@@ -36,6 +36,11 @@ public final class PlanNode {
         return children;
     }
 
+    // Unlike children(), this never builds any, and it still answers for a pruned node.
+    public List<PlanNode> builtChildren() {
+        return children == null ? List.of() : children;
+    }
+
     public Position position() {
         return position;
     }
