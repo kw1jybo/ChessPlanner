@@ -67,6 +67,8 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
   extra king, with a short message.
 - [x] **18. Save and reload a plan** ([#15](https://github.com/kw1jybo/ChessPlanner/issues/15)). Store the starting
   FEN and the pruned lines in a small versioned text file, and open it again. Needs step 17.
+- [x] **19. Focus a line** ([#16](https://github.com/kw1jybo/ChessPlanner/issues/16)). Right-click to focus a move,
+  shown with a dot, with the path to it in bold. Saved with the plan.
 
 ## Not planned
 

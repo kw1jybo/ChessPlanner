@@ -10,13 +10,15 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 
 final class PlanTreeCell extends TreeCell<PlanNode> {
-    private final MenuItem toggle = new MenuItem();
-    private final ContextMenu menu = new ContextMenu(toggle);
-    private final Runnable onPruneChanged;
+    private final MenuItem focusToggle = new MenuItem();
+    private final MenuItem pruneToggle = new MenuItem();
+    private final ContextMenu menu = new ContextMenu(focusToggle, pruneToggle);
+    private final Runnable onPlanChanged;
 
-    PlanTreeCell(Runnable onPruneChanged) {
-        this.onPruneChanged = onPruneChanged;
-        toggle.setOnAction(event -> togglePruned());
+    PlanTreeCell(Runnable onPlanChanged) {
+        this.onPlanChanged = onPlanChanged;
+        focusToggle.setOnAction(event -> toggleFocused());
+        pruneToggle.setOnAction(event -> togglePruned());
     }
 
     @Override
@@ -26,10 +28,14 @@ final class PlanTreeCell extends TreeCell<PlanNode> {
             setText(null);
             setGraphic(null);
             setContextMenu(null);
+            setStyle("");
             return;
         }
 
-        String label = MoveLabel.of(node);
+        // The dot tells the focused move apart from the moves that only lead to one.
+        String label = node.isFocused() ? "\u25cf " + MoveLabel.of(node) : MoveLabel.of(node);
+        boolean onFocusedLine = node.move().isPresent() && node.isOnFocusedLine();
+        setStyle(onFocusedLine ? "-fx-font-weight: bold;" : "");
         if (node.isPruned()) {
             // Labeled has no strikethrough style, so a Text node carries it.
             Text struck = new Text(label);
@@ -43,9 +49,19 @@ final class PlanTreeCell extends TreeCell<PlanNode> {
             setGraphic(null);
         }
 
-        toggle.setText(node.isPruned() ? "Restore" : "Prune");
-        // The start position has no move to prune.
+        focusToggle.setText(node.isFocused() ? "Remove focus" : "Focus");
+        focusToggle.setVisible(node.canBeFocused());
+        pruneToggle.setText(node.isPruned() ? "Restore" : "Prune");
+        // The start position has no move to focus or prune.
         setContextMenu(node.move().isPresent() ? menu : null);
+    }
+
+    private void toggleFocused() {
+        PlanNode node = getItem();
+        node.setFocused(!node.isFocused());
+        onPlanChanged.run();
+        // The path above changes too, so every visible cell is redrawn.
+        getTreeView().refresh();
     }
 
     private void togglePruned() {
@@ -57,7 +73,7 @@ final class PlanTreeCell extends TreeCell<PlanNode> {
             getTreeView().getSelectionModel().select(getTreeItem());
         }
         node.setPruned(pruned);
-        onPruneChanged.run();
+        onPlanChanged.run();
         getTreeView().refresh();
     }
 }

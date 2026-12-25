@@ -15,15 +15,18 @@ import com.kw1jybo.chessplanner.chess.PieceType;
 import com.kw1jybo.chessplanner.chess.Position;
 import com.kw1jybo.chessplanner.plan.PlanNode;
 
-// Plain text: a versioned header, the starting FEN, then one line per pruned node with its moves from the start.
+// Plain text: a versioned header, the starting FEN, then one line per pruned or focused node with its moves.
 final class PlanFile {
     static final int MAX_CHARS = 100_000;
 
     private static final int MAX_BYTES_PER_CHAR = 4;
     private static final int MAX_PATH_MOVES = 1_000;
-    private static final String HEADER = "ChessPlanner plan 1";
+    private static final String HEADER = "ChessPlanner plan 2";
+    // Version 1 is the same format without focus lines.
+    private static final String HEADER_V1 = "ChessPlanner plan 1";
     private static final String FEN_PREFIX = "fen ";
     private static final String PRUNE_PREFIX = "prune ";
+    private static final String FOCUS_PREFIX = "focus ";
     private static final PlanLoad.Refused NOT_A_PLAN = new PlanLoad.Refused("That file is not a valid plan.");
     private static final PlanLoad.Refused UNREADABLE = new PlanLoad.Refused("That file could not be opened.");
 
@@ -34,19 +37,22 @@ final class PlanFile {
         List<String> lines = new ArrayList<>();
         lines.add(HEADER);
         lines.add(FEN_PREFIX + Fen.calculateFEN(root.position()));
-        collectPruned(root, new ArrayList<>(), lines);
+        collectMarks(root, new ArrayList<>(), lines);
         return String.join("\n", lines) + "\n";
     }
 
     // Only nodes that already exist are visited, so saving never builds the rest of the tree.
-    private static void collectPruned(PlanNode node, List<String> path, List<String> lines) {
+    private static void collectMarks(PlanNode node, List<String> path, List<String> lines) {
         for (PlanNode child : node.builtChildren()) {
             path.add(coordinate(child.move().orElseThrow()));
             if (child.isPruned()) {
                 lines.add(PRUNE_PREFIX + String.join(" ", path));
             }
+            if (child.isFocused()) {
+                lines.add(FOCUS_PREFIX + String.join(" ", path));
+            }
             // A pruned node still keeps its built children, which come back if it is restored.
-            collectPruned(child, path, lines);
+            collectMarks(child, path, lines);
             path.removeLast();
         }
     }
@@ -57,7 +63,11 @@ final class PlanFile {
         }
 
         List<String> lines = text.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
-        if (lines.size() < 2 || !lines.get(0).equals(HEADER) || !lines.get(1).startsWith(FEN_PREFIX)) {
+        if (lines.size() < 2 || !lines.get(1).startsWith(FEN_PREFIX)) {
+            return NOT_A_PLAN;
+        }
+        boolean hasFocusLines = lines.get(0).equals(HEADER);
+        if (!hasFocusLines && !lines.get(0).equals(HEADER_V1)) {
             return NOT_A_PLAN;
         }
         if (!(FenImport.read(lines.get(1).substring(FEN_PREFIX.length())) instanceof FenImport.Accepted(
@@ -68,16 +78,26 @@ final class PlanFile {
         // Every path is resolved before any node is pruned, because a pruned node hides its children.
         PlanNode root = PlanNode.root(start);
         List<PlanNode> toPrune = new ArrayList<>();
+        List<PlanNode> toFocus = new ArrayList<>();
         for (String line : lines.subList(2, lines.size())) {
-            Optional<PlanNode> node = line.startsWith(PRUNE_PREFIX)
-                    ? follow(root, line.substring(PRUNE_PREFIX.length()).strip().split("\\s+"))
-                    : Optional.empty();
+            boolean prune = line.startsWith(PRUNE_PREFIX);
+            if (!prune && !(hasFocusLines && line.startsWith(FOCUS_PREFIX))) {
+                return NOT_A_PLAN;
+            }
+            String path = line.substring((prune ? PRUNE_PREFIX : FOCUS_PREFIX).length()).strip();
+            Optional<PlanNode> node = follow(root, path.split("\\s+"));
             if (node.isEmpty()) {
                 return NOT_A_PLAN;
             }
-            toPrune.add(node.orElseThrow());
+            (prune ? toPrune : toFocus).add(node.orElseThrow());
         }
+
         toPrune.forEach(node -> node.setPruned(true));
+        // A file that focuses a pruned line was not written by this app.
+        if (!toFocus.stream().allMatch(PlanNode::canBeFocused)) {
+            return NOT_A_PLAN;
+        }
+        toFocus.forEach(node -> node.setFocused(true));
         return new PlanLoad.Loaded(root);
     }
 
