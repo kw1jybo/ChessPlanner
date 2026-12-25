@@ -32,6 +32,90 @@ class PlanNodeTest {
     }
 
     @Nested
+    class Focus {
+        private final PlanNode root = rootOf(START);
+        private final PlanNode e4 = child(root, "e4");
+        private final PlanNode e5 = child(e4, "e5");
+
+        @Test
+        void aNewNodeIsNotFocused() {
+            assertThat(e4.isFocused()).isFalse();
+            assertThat(e4.isOnFocusedLine()).isFalse();
+        }
+
+        @Test
+        void marksTheMoveAndThePathToItButNotWhatFollows() {
+            e5.setFocused(true);
+
+            assertThat(e5.isFocused()).isTrue();
+            assertThat(e4.isFocused()).isFalse();
+            assertThat(e4.isOnFocusedLine()).isTrue();
+            assertThat(child(e5, "Nf3").isOnFocusedLine()).isFalse();
+            assertThat(child(root, "d4").isOnFocusedLine()).isFalse();
+        }
+
+        @Test
+        void severalLinesCanBeFocused() {
+            PlanNode d4 = child(root, "d4");
+
+            e5.setFocused(true);
+            d4.setFocused(true);
+
+            assertThat(e5.isFocused()).isTrue();
+            assertThat(d4.isFocused()).isTrue();
+        }
+
+        @Test
+        void removingFocusUnmarksThePath() {
+            e5.setFocused(true);
+
+            e5.setFocused(false);
+
+            assertThat(e4.isOnFocusedLine()).isFalse();
+        }
+
+        @Test
+        void theStartPositionCannotBeFocused() {
+            assertThat(root.canBeFocused()).isFalse();
+            assertThatThrownBy(() -> root.setFocused(true)).isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        void aPrunedMoveAndTheMovesBelowItCannotBeFocused() {
+            e4.setPruned(true);
+
+            assertThat(e4.canBeFocused()).isFalse();
+            assertThat(e5.canBeFocused()).isFalse();
+            assertThatThrownBy(() -> e4.setFocused(true)).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> e5.setFocused(true)).isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        void pruningClearsTheFocusOnTheMoveAndEverythingBelowIt() {
+            PlanNode nf3 = child(e5, "Nf3");
+            e4.setFocused(true);
+            nf3.setFocused(true);
+
+            e4.setPruned(true);
+
+            assertThat(e4.isFocused()).isFalse();
+            assertThat(nf3.isFocused()).isFalse();
+            assertThat(root.isOnFocusedLine()).isFalse();
+        }
+
+        @Test
+        void restoringDoesNotBringFocusBack() {
+            e5.setFocused(true);
+            e4.setPruned(true);
+
+            e4.setPruned(false);
+
+            assertThat(e5.isFocused()).isFalse();
+            assertThat(e4.isOnFocusedLine()).isFalse();
+        }
+    }
+
+    @Nested
     class Root {
         @Test
         void keepsThePositionItWasGiven() {

@@ -13,6 +13,7 @@ public final class PlanNode {
     private final Move move;
     private final Position position;
     private boolean pruned;
+    private boolean focused;
 
     private PlanNode(PlanNode parent, Move move, Position position) {
         this.parent = parent;
@@ -62,5 +63,41 @@ public final class PlanNode {
 
     public void setPruned(boolean pruned) {
         this.pruned = pruned;
+        if (pruned) {
+            clearFocus();
+        }
+    }
+
+    public boolean isFocused() {
+        return focused;
+    }
+
+    public boolean canBeFocused() {
+        if (parent == null) {
+            return false;
+        }
+        for (PlanNode node = this; node != null; node = node.parent) {
+            if (node.pruned) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void setFocused(boolean focused) {
+        if (focused && !canBeFocused()) {
+            throw new IllegalStateException("The start position and pruned lines cannot be focused");
+        }
+        this.focused = focused;
+    }
+
+    // Derived from the focused moves below, so there is no second flag to keep in step.
+    public boolean isOnFocusedLine() {
+        return focused || builtChildren().stream().anyMatch(PlanNode::isOnFocusedLine);
+    }
+
+    private void clearFocus() {
+        focused = false;
+        builtChildren().forEach(PlanNode::clearFocus);
     }
 }

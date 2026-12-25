@@ -19,7 +19,7 @@ import com.kw1jybo.chessplanner.plan.PlanNode;
 @Tag("unit")
 class PlanFileTest {
     private static final String START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    private static final String HEADER = "ChessPlanner plan 1";
+    private static final String HEADER = "ChessPlanner plan 2";
     private static final PlanLoad.Refused NOT_A_PLAN = new PlanLoad.Refused("That file is not a valid plan.");
 
     private static PlanNode rootOf(String fen) {
@@ -94,6 +94,28 @@ class PlanFileTest {
     }
 
     @Test
+    void focusedMovesComeBackAfterASaveAndLoad() {
+        PlanNode root = rootOf(START);
+        child(child(root, "e4"), "e5").setFocused(true);
+        child(root, "d4").setFocused(true);
+
+        String saved = PlanFile.format(root);
+        PlanNode reloaded = loaded(saved);
+
+        assertThat(saved).contains("focus e2e4 e7e5\n", "focus d2d4\n");
+        assertThat(child(child(reloaded, "e4"), "e5").isFocused()).isTrue();
+        assertThat(child(reloaded, "d4").isFocused()).isTrue();
+        assertThat(child(reloaded, "e4").isFocused()).isFalse();
+    }
+
+    @Test
+    void aPlanSavedBeforeFocusExistedStillOpens() {
+        PlanNode root = loaded("ChessPlanner plan 1\nfen " + START + "\nprune e2e4\n");
+
+        assertThat(child(root, "e4").isPruned()).isTrue();
+    }
+
+    @Test
     void aLineUnderAPrunedNodeSurvivesSoRestoringItStillShowsIt() {
         PlanNode root = rootOf(START);
         PlanNode e4 = child(root, "e4");
@@ -143,7 +165,12 @@ class PlanFileTest {
     @ValueSource(strings = {
         "",
         "hello",
-        "ChessPlanner plan 2\nfen " + START + "\n",
+        "ChessPlanner plan 3\nfen " + START + "\n",
+        "ChessPlanner plan 1\nfen " + START + "\nfocus e2e4\n",
+        "ChessPlanner plan 2\nfen " + START + "\nfocus e2e5\n",
+        "ChessPlanner plan 2\nfen " + START + "\nfocus\n",
+        "ChessPlanner plan 2\nfen " + START + "\nprune e2e4\nfocus e2e4\n",
+        "ChessPlanner plan 2\nfen " + START + "\nprune e2e4\nfocus e2e4 e7e5\n",
         "ChessPlanner plan 1\n",
         "ChessPlanner plan 1\nprune e2e4\n",
         "ChessPlanner plan 1\nfen not-a-fen\n",
