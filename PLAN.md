@@ -69,6 +69,7 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
   FEN and the pruned lines in a small versioned text file, and open it again. Needs step 17.
 - [x] **19. Focus a line** ([#16](https://github.com/kw1jybo/ChessPlanner/issues/16)). Right-click to focus a move,
   shown with a dot, with the path to it in bold. Saved with the plan.
+- [x] **20. Flip the board** ([#19](https://github.com/kw1jybo/ChessPlanner/issues/19)). View a plan from Black's side.
 
 ## Not planned
 

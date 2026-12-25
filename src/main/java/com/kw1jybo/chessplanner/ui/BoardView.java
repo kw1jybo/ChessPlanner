@@ -39,6 +39,7 @@ final class BoardView extends Pane {
     private PlanNode node;
     private @Nullable Square selected;
     private List<Move> selectedMoves = List.of();
+    private Orientation orientation = Orientation.WHITE_AT_BOTTOM;
 
     BoardView(PlanNode node, Consumer<Move> onMove) {
         this.node = node;
@@ -50,7 +51,7 @@ final class BoardView extends Pane {
             int column = (int) (event.getX() / size);
             int row = (int) (event.getY() / size);
             if (column >= 0 && column < 8 && row >= 0 && row < 8) {
-                clickSquare(new Square((char) ('a' + column), 8 - row));
+                clickSquare(orientation.squareAt(column, row));
             }
         });
     }
@@ -58,6 +59,11 @@ final class BoardView extends Pane {
     void show(PlanNode node) {
         this.node = node;
         clearSelection();
+        draw();
+    }
+
+    void flip() {
+        orientation = orientation.flipped();
         draw();
     }
 
@@ -101,7 +107,7 @@ final class BoardView extends Pane {
                     menu.getItems().add(item);
                 });
         double size = canvas.getWidth() / 8;
-        Point2D corner = canvas.localToScreen((target.file() - 'a') * size, (8 - target.rank()) * size);
+        Point2D corner = canvas.localToScreen(orientation.columnOf(target) * size, orientation.rowOf(target) * size);
         if (corner != null) {
             menu.show(canvas, corner.getX(), corner.getY());
         }
@@ -131,7 +137,7 @@ final class BoardView extends Pane {
         graphics.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
         for (int row = 0; row < 8; row++) {
             for (int column = 0; column < 8; column++) {
-                drawSquare(graphics, new Square((char) ('a' + column), 8 - row), column * size, row * size, size);
+                drawSquare(graphics, orientation.squareAt(column, row), column * size, row * size, size);
             }
         }
     }
@@ -194,16 +200,16 @@ final class BoardView extends Pane {
         graphics.fillText(glyph, centreX, centreY);
     }
 
-    private static void drawCoordinates(GraphicsContext graphics, Square square, Color color, double x, double y,
+    private void drawCoordinates(GraphicsContext graphics, Square square, Color color, double x, double y,
             double size) {
         graphics.setFont(Font.font(null, FontWeight.BOLD, size * 0.16));
         graphics.setFill(color);
         graphics.setTextBaseline(VPos.TOP);
-        if (square.file() == 'a') {
+        if (orientation.columnOf(square) == 0) {
             graphics.setTextAlign(TextAlignment.LEFT);
             graphics.fillText(String.valueOf(square.rank()), x + size * 0.05, y + size * 0.03);
         }
-        if (square.rank() == 1) {
+        if (orientation.rowOf(square) == 7) {
             graphics.setTextAlign(TextAlignment.RIGHT);
             graphics.fillText(String.valueOf(square.file()), x + size * 0.95, y + size * 0.8);
         }
