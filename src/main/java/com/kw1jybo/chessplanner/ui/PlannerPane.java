@@ -89,7 +89,9 @@ final class PlannerPane extends BorderPane {
         Menu plan = new Menu("Plan", null,
                 menuItem("New Plan from Pasted FEN", KeyCode.V, true, this::startFromClipboardFen),
                 menuItem("Copy FEN of Selected Position", KeyCode.C, true, this::copyFen));
-        return new MenuBar(file, plan);
+        Menu view = new Menu("View", null,
+                menuItem("Flip Board", KeyCode.F, false, board::flip));
+        return new MenuBar(file, plan, view);
     }
 
     private static MenuItem menuItem(String text, KeyCode key, boolean shift, Runnable action) {
