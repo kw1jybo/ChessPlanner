@@ -7,6 +7,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.prefs.Preferences;
 
 import org.jspecify.annotations.Nullable;
 
@@ -40,19 +41,23 @@ final class PlannerPane extends BorderPane {
     private static final String EXTENSION = ".chessplan";
     private static final String START_POSITION = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
+    private static final String TEXT_SIZE_KEY = "textSize";
+    private static final String STATUS_BORDER = "-fx-border-color: #c8c8c8 transparent transparent transparent;";
+
+    private final Preferences preferences = Preferences.userNodeForPackage(PlannerPane.class);
     private final TreeView<PlanNode> tree = new TreeView<>();
     private final BoardView board;
     private final Label status = new Label();
     private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(APP_NAME);
     private @Nullable Path currentFile;
     private boolean unsavedChanges;
+    private TextSize textSize = new TextSize(preferences.getInt(TEXT_SIZE_KEY, TextSize.DEFAULT.pixels()));
 
     PlannerPane() {
         PlanNode root = newPlan();
         board = new BoardView(root, move -> play(tree, move));
         status.setWrapText(true);
         status.setPadding(new Insets(6, 10, 6, 10));
-        status.setStyle("-fx-border-color: #c8c8c8 transparent transparent transparent;");
         status.setMaxWidth(Double.MAX_VALUE);
 
         tree.setCellFactory(view -> new PlanTreeCell(this::markUnsaved));
@@ -63,6 +68,7 @@ final class PlannerPane extends BorderPane {
             }
         });
         load(root, null);
+        applyTextSize();
 
         SplitPane split = new SplitPane(board, tree);
         split.setDividerPositions(0.6);
@@ -90,7 +96,11 @@ final class PlannerPane extends BorderPane {
                 menuItem("New Plan from Pasted FEN", KeyCode.V, true, this::startFromClipboardFen),
                 menuItem("Copy FEN of Selected Position", KeyCode.C, true, this::copyFen));
         Menu view = new Menu("View", null,
-                menuItem("Flip Board", KeyCode.F, false, board::flip));
+                menuItem("Flip Board", KeyCode.F, false, board::flip),
+                new SeparatorMenuItem(),
+                menuItem("Larger Text", KeyCode.EQUALS, false, () -> changeTextSize(textSize.larger())),
+                menuItem("Smaller Text", KeyCode.MINUS, false, () -> changeTextSize(textSize.smaller())),
+                menuItem("Reset Text Size", KeyCode.DIGIT0, false, () -> changeTextSize(TextSize.DEFAULT)));
         return new MenuBar(file, plan, view);
     }
 
@@ -102,6 +112,17 @@ final class PlannerPane extends BorderPane {
         item.setAccelerator(new KeyCodeCombination(key, modifiers));
         item.setOnAction(event -> action.run());
         return item;
+    }
+
+    private void changeTextSize(TextSize size) {
+        textSize = size;
+        preferences.putInt(TEXT_SIZE_KEY, size.pixels());
+        applyTextSize();
+    }
+
+    private void applyTextSize() {
+        tree.setStyle(textSize.style());
+        status.setStyle(STATUS_BORDER + textSize.style());
     }
 
     private void load(PlanNode root, @Nullable Path file) {
