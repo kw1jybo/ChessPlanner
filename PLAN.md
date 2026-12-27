@@ -70,6 +70,8 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
 - [x] **19. Focus a line** ([#16](https://github.com/kw1jybo/ChessPlanner/issues/16)). Right-click to focus a move,
   shown with a dot, with the path to it in bold. Saved with the plan.
 - [x] **20. Flip the board** ([#19](https://github.com/kw1jybo/ChessPlanner/issues/19)). View a plan from Black's side.
+- [x] **21. Text size** ([#23](https://github.com/kw1jybo/ChessPlanner/issues/23)). Make the move tree and status bar
+  text larger or smaller, and remember the size.
 
 ## Not planned
 
