@@ -51,6 +51,7 @@ final class PlannerPane extends BorderPane {
     private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(APP_NAME);
     private @Nullable Path currentFile;
     private boolean unsavedChanges;
+    private int flatLevels;
     private TextSize textSize = new TextSize(preferences.getInt(TEXT_SIZE_KEY, TextSize.DEFAULT.pixels()));
 
     PlannerPane() {
@@ -60,11 +61,12 @@ final class PlannerPane extends BorderPane {
         status.setPadding(new Insets(6, 10, 6, 10));
         status.setMaxWidth(Double.MAX_VALUE);
 
-        tree.setCellFactory(view -> new PlanTreeCell(this::markUnsaved));
+        tree.setCellFactory(view -> new PlanTreeCell(this::markUnsaved, () -> flatLevels));
         tree.getSelectionModel().selectedItemProperty().addListener((observable, previous, selected) -> {
             if (selected != null) {
                 board.show(selected.getValue());
                 status.setText(MoveLabel.lineOf(lineTo(selected)));
+                indentAround(tree.getTreeItemLevel(selected));
             }
         });
         load(root, null);
@@ -125,8 +127,23 @@ final class PlannerPane extends BorderPane {
         status.setStyle(STATUS_BORDER + textSize.style());
     }
 
+    /** Keeps the rows around {@code level} on screen by flattening the ones far above it. */
+    private void indentAround(int level) {
+        int flat = TreeIndent.flatLevels(level);
+        if (flat != flatLevels) {
+            flatLevels = flat;
+            tree.refresh();
+        }
+    }
+
     private void load(PlanNode root, @Nullable Path file) {
-        tree.setRoot(new PlanTreeItem(root));
+        TreeItem<PlanNode> rootItem = new PlanTreeItem(root);
+        // A tree item passes its events up to the root, so these see every expand and collapse.
+        rootItem.addEventHandler(TreeItem.<PlanNode>branchExpandedEvent(),
+                event -> indentAround(tree.getTreeItemLevel(event.getTreeItem()) + 1));
+        rootItem.addEventHandler(TreeItem.<PlanNode>branchCollapsedEvent(),
+                event -> indentAround(tree.getTreeItemLevel(event.getTreeItem())));
+        tree.setRoot(rootItem);
         tree.getRoot().setExpanded(true);
         tree.getSelectionModel().selectFirst();
         currentFile = file;

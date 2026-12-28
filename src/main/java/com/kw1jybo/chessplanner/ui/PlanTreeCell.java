@@ -1,5 +1,7 @@
 package com.kw1jybo.chessplanner.ui;
 
+import java.util.function.IntSupplier;
+
 import com.kw1jybo.chessplanner.plan.PlanNode;
 
 import javafx.beans.binding.Bindings;
@@ -14,9 +16,11 @@ final class PlanTreeCell extends TreeCell<PlanNode> {
     private final MenuItem pruneToggle = new MenuItem();
     private final ContextMenu menu = new ContextMenu(focusToggle, pruneToggle);
     private final Runnable onPlanChanged;
+    private final IntSupplier flatLevels;
 
-    PlanTreeCell(Runnable onPlanChanged) {
+    PlanTreeCell(Runnable onPlanChanged, IntSupplier flatLevels) {
         this.onPlanChanged = onPlanChanged;
+        this.flatLevels = flatLevels;
         focusToggle.setOnAction(event -> toggleFocused());
         pruneToggle.setOnAction(event -> togglePruned());
     }
@@ -35,7 +39,9 @@ final class PlanTreeCell extends TreeCell<PlanNode> {
         // The dot tells the focused move apart from the moves that only lead to one.
         String label = node.isFocused() ? "\u25cf " + MoveLabel.of(node) : MoveLabel.of(node);
         boolean onFocusedLine = node.move().isPresent() && node.isOnFocusedLine();
-        setStyle(onFocusedLine ? "-fx-font-weight: bold;" : "");
+        int level = getTreeView().getTreeItemLevel(getTreeItem());
+        String indent = "-fx-indent: " + TreeIndent.emsPerLevel(level, flatLevels.getAsInt()) + "em;";
+        setStyle(onFocusedLine ? indent + "-fx-font-weight: bold;" : indent);
         if (node.isPruned()) {
             // Labeled has no strikethrough style, so a Text node carries it.
             Text struck = new Text(label);
