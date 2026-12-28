@@ -72,6 +72,8 @@ Each step builds on the ones above it. Finish a step, with tests, before startin
 - [x] **20. Flip the board** ([#19](https://github.com/kw1jybo/ChessPlanner/issues/19)). View a plan from Black's side.
 - [x] **21. Text size** ([#23](https://github.com/kw1jybo/ChessPlanner/issues/23)). Make the move tree and status bar
   text larger or smaller, and remember the size.
+- [x] **22. Deep lines** ([#25](https://github.com/kw1jybo/ChessPlanner/issues/25)). Indent only the levels near the
+  current move, so a long line stays on screen.
 
 ## Not planned
 
